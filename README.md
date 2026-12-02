@@ -4,6 +4,8 @@ A demo storefront: browse products, build a cart, check out, get an order confir
 
 **Live demo:** https://orbit-shop-one.vercel.app
 
+Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.html`, so a shared link shows a card rather than a bare URL.
+
 ![Shop](docs/shop.png)
 ![Cart](docs/cart.png)
 
