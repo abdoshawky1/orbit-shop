@@ -58,6 +58,13 @@ input[aria-invalid=true] { border-color: var(--red); }
 .pay { background: var(--alt); border-radius: 8px; padding: .7rem .9rem; margin: 0; font-size: .92rem; }
 .tick { display: inline-grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: #dcfce7; color: var(--green); font-size: 1.6rem; margin: 0; }
 .left { text-align: left; max-width: 520px; margin: 1.5rem auto; }
+.orders { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .8rem; }
+.order { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.order-ref { font-weight: 700; letter-spacing: .04em; text-decoration: none; }
+.order p { margin: .15rem 0 0; }
+.order-total { font-weight: 700; }
+.confirm-actions { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; }
+.btn-ghost { background: transparent; color: var(--brand); }
 
 @media (max-width: 760px) {
   .detail, .cart-layout { grid-template-columns: 1fr; }

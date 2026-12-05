@@ -15,12 +15,14 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Product page:** price, stock status ("Only 3 left", "Sold out"), quantity picker limited to what is still available.
 - **Cart:** change quantity, remove, promo codes (`WELCOME10` for 10% off, `FREESHIP`), a hint when you are close to free shipping.
 - **Checkout:** delivery form with clear field errors, then an order confirmation with a reference like `OS-A5YWYT`.
+- **Orders:** every placed order is kept, newest first, with its reference, date, item count and total. Open one to see the delivery details again.
 - **Stock is real inside the demo:** buying reduces stock, and a cart can never hold more than what is in stock.
 - **Phone friendly:** the cart and checkout stack on small screens.
 
 ## How it works
 
 - **Money is integer cents.** No floats, so `0.1 + 0.2` style rounding bugs cannot reach a total. Discount and VAT are rounded once, to whole cents.
+- **Order history is pure functions too** (`src/lib/orders.js`): newest-first sorting that does not mutate, reference lookup that ignores case and stray spaces, readable dates built from date parts rather than the device locale, and a totals summary. All tested.
 - **Cart logic is separate from the UI** (`src/lib/cart.js`) and tested: adding beyond stock, clamping quantities, shipping thresholds, promo codes, VAT, empty cart, purchase refused if stock ran short.
 - **The cart stores only `{ id, qty }`.** Prices and stock are looked up when totals are calculated, so a cart can never hold a stale price.
 - **Order of calculation:** subtotal, then discount, then shipping (free from $75 after discount, or with `FREESHIP`), then 14% VAT on the discounted amount.

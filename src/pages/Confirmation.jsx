@@ -23,7 +23,10 @@ export default function Confirmation() {
         <ul className="mini">{order.lines.map((l) => <li key={l.id}><span>{l.qty} × {l.name}</span><span>{formatCents(l.qty * l.price)}</span></li>)}</ul>
         <Summary summary={summary} />
       </div>
-      <Link className="btn" to="/">Keep shopping</Link>
+      <p className="confirm-actions">
+        <Link className="btn" to="/">Keep shopping</Link>
+        <Link className="btn btn-ghost" to="/orders">See all your orders</Link>
+      </p>
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useStore } from '../hooks/useStore.jsx';
 
 export default function Layout() {
-  const { count, resetDemo } = useStore();
+  const { count, orders, resetDemo } = useStore();
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -15,6 +15,7 @@ export default function Layout() {
           <Link to="/" className="brand"><span className="brand-mark">O</span> Orbit Shop</Link>
           <nav>
             <NavLink to="/" end>Shop</NavLink>
+            <NavLink to="/orders">Orders{orders.length > 0 && <span className="cart-count" aria-label={`${orders.length} orders`}>{orders.length}</span>}</NavLink>
             <NavLink to="/cart" className="cart-link">Cart{count > 0 && <span className="cart-count" aria-label={`${count} items`}>{count}</span>}</NavLink>
           </nav>
         </div>
