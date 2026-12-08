@@ -14,8 +14,8 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Shop:** search, category chips, sort, "in stock only". Filters live in the URL, so a filtered view survives refresh and can be shared.
 - **Product page:** price, stock status ("Only 3 left", "Sold out"), quantity picker limited to what is still available.
 - **Cart:** change quantity, remove, promo codes (`WELCOME10` for 10% off, `FREESHIP`), a hint when you are close to free shipping.
-- **Checkout:** delivery form with clear field errors, then an order confirmation with a reference like `OS-A5YWYT`.
-- **Orders:** every placed order is kept, newest first, with its reference, date, item count and total. Open one to see the delivery details again.
+- **Checkout:** delivery form with clear field errors, a choice of standard (2 to 4 working days) or express (next working day) delivery, then an order confirmation with a reference like `OS-A5YWYT`.
+- **Orders:** every placed order is kept, newest first, with its reference, date, item count, delivery method and total. Open one to see the delivery details again.
 - **Stock is real inside the demo:** buying reduces stock, and a cart can never hold more than what is in stock.
 - **Phone friendly:** the cart and checkout stack on small screens.
 
@@ -25,7 +25,8 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Order history is pure functions too** (`src/lib/orders.js`): newest-first sorting that does not mutate, reference lookup that ignores case and stray spaces, readable dates built from date parts rather than the device locale, and a totals summary. All tested.
 - **Cart logic is separate from the UI** (`src/lib/cart.js`) and tested: adding beyond stock, clamping quantities, shipping thresholds, promo codes, VAT, empty cart, purchase refused if stock ran short.
 - **The cart stores only `{ id, qty }`.** Prices and stock are looked up when totals are calculated, so a cart can never hold a stale price.
-- **Order of calculation:** subtotal, then discount, then shipping (free from $75 after discount, or with `FREESHIP`), then 14% VAT on the discounted amount.
+- **Order of calculation:** subtotal, then discount, then delivery, then 14% VAT on the discounted amount. VAT is charged on the goods, never on the delivery fee.
+- **Two delivery methods, one honest rule** (`DELIVERY` in `src/lib/cart.js`): standard is free from $75 after discount or with `FREESHIP`; express costs $12 every time, including on large orders. Paying for speed is the customer's choice, and the shop page promise is about standard delivery. The chosen method is saved on the order, so the confirmation and the order history can show what was actually bought.
 - **Checkout validates Egyptian mobile numbers** (`010 1234 5678`, `+20 10 ...`, `0020 ...`) and stores one normalised form.
 - **Placing an order checks stock again** and refuses if an item sold out meanwhile.
 - **React + Vite + React Router.** No UI or state library.
@@ -36,14 +37,14 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **No online payment.** Checkout is cash on delivery on purpose: the demo never asks for card details. Real payments would go through a provider such as Stripe, never through my own form.
 - **Product images are coloured tiles with simple SVG icons**, not photos.
 - **Promo codes are checked in the browser**, so anyone can read them. Real codes are validated on a server.
-- **Next:** order history page, product reviews, a real backend, and component tests (only the logic is tested now).
+- **Next:** product reviews, saved addresses so a repeat customer does not retype everything, a real backend, and component tests (only the logic is tested now).
 
 ## Run it locally
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # 24 tests on the logic in src/lib
+npm test         # 36 tests on the logic in src/lib
 npm run build
 ```
 
@@ -54,6 +55,6 @@ src/
   pages/        Shop, Product, Cart, Checkout, Confirmation
   components/   Layout, ProductCard, ProductImage, Summary
   hooks/        useStore (cart, stock, orders + localStorage)
-  lib/          cart, catalog, checkout, money (+ tests)
+  lib/          cart (incl. delivery methods), catalog, checkout, money, orders (+ tests)
   data/         product catalogue
 ```

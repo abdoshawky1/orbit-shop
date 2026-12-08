@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addItem, setQty, removeItem, itemCount, totals, reconcile, applyPurchase, untilFreeShipping, lookupPromo } from './cart.js';
+import { addItem, setQty, removeItem, itemCount, totals, reconcile, applyPurchase, untilFreeShipping, lookupPromo, deliveryMethod, DELIVERY } from './cart.js';
 import { products, stock } from './fixtures.js';
 
 test('addItem adds a new line and merges repeated adds', () => {
@@ -92,4 +92,44 @@ test('applyPurchase reduces stock, or refuses when short', () => {
 test('lookupPromo is case-insensitive', () => {
   assert.ok(lookupPromo('freeship'));
   assert.equal(lookupPromo(''), null);
+});
+
+test('delivery: the two methods are the ones the checkout offers', () => {
+  assert.deepEqual(Object.keys(DELIVERY), ['standard', 'express']);
+  assert.equal(deliveryMethod('express').eta, 'Next working day');
+  assert.equal(deliveryMethod(undefined).id, 'standard');
+});
+
+test('delivery: express is a paid upgrade even over the free-shipping line', () => {
+  const t = totals([{ id: 'a', qty: 1 }], products, '', 'express'); // 100.00, well over the line
+  assert.equal(t.shipping, 1200);
+  assert.equal(t.delivery.label, 'Express');
+});
+
+test('delivery: FREESHIP covers standard delivery only', () => {
+  assert.equal(totals([{ id: 'b', qty: 1 }], products, 'FREESHIP', 'standard').shipping, 0);
+  assert.equal(totals([{ id: 'b', qty: 1 }], products, 'FREESHIP', 'express').shipping, 1200);
+});
+
+test('delivery: standard pays the fee below the line and nothing above it', () => {
+  assert.equal(totals([{ id: 'b', qty: 1 }], products, '', 'standard').shipping, 600);
+  assert.equal(totals([{ id: 'a', qty: 1 }], products, '', 'standard').shipping, 0);
+});
+
+test('delivery: an unknown method falls back to standard instead of charging nothing', () => {
+  const t = totals([{ id: 'b', qty: 1 }], products, '', 'teleport');
+  assert.equal(t.delivery.id, 'standard');
+  assert.equal(t.shipping, 600);
+});
+
+test('delivery: an empty cart ships nothing on either method', () => {
+  assert.equal(totals([], products, '', 'express').shipping, 0);
+  assert.equal(totals([], products, '', 'standard').shipping, 0);
+});
+
+test('delivery: VAT is charged on the goods, not on the delivery fee', () => {
+  const standard = totals([{ id: 'b', qty: 1 }], products, '', 'standard');
+  const express = totals([{ id: 'b', qty: 1 }], products, '', 'express');
+  assert.equal(standard.tax, express.tax);
+  assert.equal(express.total - standard.total, 600); // the fee difference, no VAT on it
 });

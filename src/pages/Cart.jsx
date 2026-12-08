@@ -53,7 +53,7 @@ export default function Cart() {
 
         <aside className="card">
           <h2>Order summary</h2>
-          {away > 0 && <p className="notice">Add {formatCents(away)} more for free shipping.</p>}
+          {away > 0 && <p className="notice">Add {formatCents(away)} more for free standard delivery.</p>}
           <form className="promo" onSubmit={applyCode}>
             <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Promo code" aria-label="Promo code" />
             <button className="btn btn-outline" type="submit">Apply</button>

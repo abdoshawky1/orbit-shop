@@ -71,3 +71,11 @@ input[aria-invalid=true] { border-color: var(--red); }
   .line { grid-template-columns: 56px 1fr auto; } .line-total { grid-column: 3; grid-row: 1; } .stepper { grid-column: 2 / 4; justify-self: start; }
   .check { margin-left: 0; }
 }
+
+.options { display: grid; gap: .5rem; margin: .4rem 0 .6rem; }
+/* .form label is a grid, so the option rows need the more specific selector to stay on one line. */
+.form label.option { display: flex; align-items: center; gap: .6rem; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: 400; font-size: .95rem; }
+.form label.option.on { border-color: var(--brand); background: #f5f6ff; }
+.form label.option input { margin: 0; }
+.option-text { flex: 1; }
+.option-cost { font-weight: 600; }

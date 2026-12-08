@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { PRODUCTS } from '../data/products.js';
-import { addItem, applyPurchase, itemCount, reconcile, removeItem, setQty, totals } from '../lib/cart.js';
+import { DEFAULT_DELIVERY, addItem, applyPurchase, itemCount, reconcile, removeItem, setQty, totals } from '../lib/cart.js';
 
 const KEY = 'orbit-shop-v1';
 const Ctx = createContext(null);
@@ -13,13 +13,13 @@ function load() {
   } catch {
     // corrupted storage: start fresh
   }
-  return { cart: [], stock: initialStock(), orders: [], promo: '' };
+  return { cart: [], stock: initialStock(), orders: [], promo: '', delivery: DEFAULT_DELIVERY };
 }
 
 export function StoreProvider({ children }) {
   const [state, setState] = useState(() => {
     const s = load();
-    return { ...s, promo: s.promo ?? '', cart: reconcile(s.cart, s.stock) };
+    return { ...s, promo: s.promo ?? '', delivery: s.delivery ?? DEFAULT_DELIVERY, cart: reconcile(s.cart, s.stock) };
   });
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -32,28 +32,31 @@ export function StoreProvider({ children }) {
       products,
       cart: state.cart,
       promo: state.promo,
+      delivery: state.delivery,
       orders: state.orders,
       count: itemCount(state.cart),
-      summary: totals(state.cart, products, state.promo),
+      summary: totals(state.cart, products, state.promo, state.delivery),
       add: (id, qty = 1) => setState((s) => ({ ...s, cart: addItem(s.cart, id, qty, s.stock) })),
       setQty: (id, qty) => setState((s) => ({ ...s, cart: setQty(s.cart, id, qty, s.stock) })),
       remove: (id) => setState((s) => ({ ...s, cart: removeItem(s.cart, id) })),
       setPromo: (promo) => setState((s) => ({ ...s, promo })),
+      setDelivery: (delivery) => setState((s) => ({ ...s, delivery })),
       // Returns the placed order, or null if stock changed under us.
       placeOrder: (customer, reference) => {
         const prods = PRODUCTS.map((p) => ({ ...p, stock: state.stock[p.id] ?? 0 }));
         const nextStock = applyPurchase(state.cart, state.stock);
         if (!nextStock) return null;
-        const summary = totals(state.cart, prods, state.promo);
+        const summary = totals(state.cart, prods, state.promo, state.delivery);
         const order = {
           reference, customer, placedAt: new Date().toISOString(), promo: summary.promo ? state.promo.trim().toUpperCase() : null,
           lines: summary.lines.map((l) => ({ id: l.id, name: l.product.name, price: l.product.price, qty: l.qty })),
+          delivery: { id: summary.delivery.id, label: summary.delivery.label, eta: summary.delivery.eta, fee: summary.delivery.fee },
           subtotal: summary.subtotal, discount: summary.discount, shipping: summary.shipping, tax: summary.tax, total: summary.total,
         };
-        setState((s) => ({ ...s, cart: [], promo: '', stock: nextStock, orders: [order, ...s.orders] }));
+        setState((s) => ({ ...s, cart: [], promo: '', delivery: DEFAULT_DELIVERY, stock: nextStock, orders: [order, ...s.orders] }));
         return order;
       },
-      resetDemo: () => setState({ cart: [], stock: initialStock(), orders: [], promo: '' }),
+      resetDemo: () => setState({ cart: [], stock: initialStock(), orders: [], promo: '', delivery: DEFAULT_DELIVERY }),
     };
   }, [state]);
 

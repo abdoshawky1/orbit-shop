@@ -30,7 +30,7 @@ export default function Orders() {
           <li key={o.reference} className="card order">
             <div>
               <Link to={`/order/${o.reference}`} className="order-ref">{o.reference}</Link>
-              <p className="muted small">{formatPlacedAt(o.placedAt)} · {unitsIn(o)} {unitsIn(o) === 1 ? 'item' : 'items'} · cash on delivery</p>
+              <p className="muted small">{formatPlacedAt(o.placedAt)} · {unitsIn(o)} {unitsIn(o) === 1 ? 'item' : 'items'} · {o.delivery?.label ?? 'Standard'} delivery · cash on delivery</p>
             </div>
             <div className="order-total">{formatCents(o.total)}</div>
           </li>

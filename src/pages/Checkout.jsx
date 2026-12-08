@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useStore } from '../hooks/useStore.jsx';
 import Summary from '../components/Summary.jsx';
 import { normalizePhone, orderReference, validateCheckout } from '../lib/checkout.js';
+import { DELIVERY } from '../lib/cart.js';
+import { formatCents } from '../lib/money.js';
 
 const FIELDS = [
   ['name', 'Full name', 'text', 'name'],
@@ -13,7 +15,7 @@ const FIELDS = [
 ];
 
 export default function Checkout() {
-  const { summary, placeOrder } = useStore();
+  const { summary, placeOrder, delivery, setDelivery } = useStore();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', city: '' });
   const [errors, setErrors] = useState({});
@@ -51,6 +53,22 @@ export default function Checkout() {
               {errors[key] && <span className="error" role="alert">{errors[key]}</span>}
             </label>
           ))}
+          <h2>Delivery method</h2>
+          <div className="options" role="radiogroup" aria-label="Delivery method">
+            {Object.values(DELIVERY).map((d) => {
+              // Standard shows Free when the order qualifies, so the choice is honest before it is made.
+              const cost = d.id === 'standard' && summary.shipping === 0 ? 'Free' : formatCents(d.fee);
+              return (
+                <label key={d.id} className={`option${delivery === d.id ? ' on' : ''}`}>
+                  <input type="radio" name="delivery" value={d.id} checked={delivery === d.id} onChange={() => setDelivery(d.id)} />
+                  <span className="option-text"><strong>{d.label}</strong> <span className="muted small">{d.eta}</span></span>
+                  <span className="option-cost">{cost}</span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="muted small">Free delivery over $75 applies to standard delivery. Express is always charged.</p>
+
           <h2>Payment</h2>
           <p className="pay"><strong>Cash on delivery.</strong> Pay the courier when your order arrives. This demo never asks for card details.</p>
           {stockError && <p className="error" role="alert">Some items just sold out. <Link to="/cart">Review your cart</Link>.</p>}

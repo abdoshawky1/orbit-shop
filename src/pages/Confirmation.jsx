@@ -19,6 +19,7 @@ export default function Confirmation() {
       <div className="card left">
         <h2>Delivering to</h2>
         <p>{order.customer.name}<br />{order.customer.address}, {order.customer.city}<br />{order.customer.phone}</p>
+        <p className="muted small">Delivery: {order.delivery ? `${order.delivery.label}, ${order.delivery.eta.toLowerCase()}` : 'Standard, 2 to 4 working days'}</p>
         <h2>Items</h2>
         <ul className="mini">{order.lines.map((l) => <li key={l.id}><span>{l.qty} × {l.name}</span><span>{formatCents(l.qty * l.price)}</span></li>)}</ul>
         <Summary summary={summary} />

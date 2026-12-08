@@ -2,8 +2,19 @@
 // at calculation time so the cart can never hold a stale price.
 
 export const FREE_SHIPPING_FROM = 7500; // cents
-export const SHIPPING_FEE = 600;
+export const SHIPPING_FEE = 600; // standard delivery
+export const EXPRESS_FEE = 1200;
 export const TAX_RATE = 0.14; // 14% VAT, applied after discount
+
+// Delivery options. Express is a paid upgrade on purpose: the free-shipping
+// line and FREESHIP cover standard delivery, which is the promise the shop
+// makes on the shop page. Paying extra for speed is the customer's choice.
+export const DELIVERY = {
+  standard: { id: 'standard', label: 'Standard', eta: '2 to 4 working days', fee: SHIPPING_FEE },
+  express: { id: 'express', label: 'Express', eta: 'Next working day', fee: EXPRESS_FEE },
+};
+export const DEFAULT_DELIVERY = 'standard';
+export const deliveryMethod = (id) => DELIVERY[id] ?? DELIVERY[DEFAULT_DELIVERY];
 
 export const PROMOS = {
   WELCOME10: { label: '10% off your order', percent: 10 },
@@ -43,7 +54,7 @@ export function reconcile(cart, stock) {
     .filter((l) => l.qty > 0);
 }
 
-export function totals(cart, products, promoCode) {
+export function totals(cart, products, promoCode, deliveryId = DEFAULT_DELIVERY) {
   const byId = new Map(products.map((p) => [p.id, p]));
   const lines = cart
     .filter((l) => byId.has(l.id))
@@ -52,9 +63,11 @@ export function totals(cart, products, promoCode) {
   const promo = lookupPromo(promoCode);
   const discount = promo?.percent ? Math.round((subtotal * promo.percent) / 100) : 0;
   const afterDiscount = subtotal - discount;
-  const shipping = lines.length === 0 || promo?.freeShipping || afterDiscount >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE;
+  const delivery = deliveryMethod(deliveryId);
+  const freeStandard = delivery.id === 'standard' && (promo?.freeShipping || afterDiscount >= FREE_SHIPPING_FROM);
+  const shipping = lines.length === 0 || freeStandard ? 0 : delivery.fee;
   const tax = Math.round(afterDiscount * TAX_RATE);
-  return { lines, subtotal, discount, shipping, tax, total: afterDiscount + shipping + tax, promo };
+  return { lines, subtotal, discount, shipping, tax, total: afterDiscount + shipping + tax, promo, delivery };
 }
 
 // How much more to spend for free shipping (0 when already free or cart is empty).
