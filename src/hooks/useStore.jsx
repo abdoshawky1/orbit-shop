@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { PRODUCTS } from '../data/products.js';
 import { DEFAULT_DELIVERY, addItem, applyPurchase, itemCount, reconcile, removeItem, setQty, totals } from '../lib/cart.js';
+import { reorder as reorderLines } from '../lib/reorder.js';
 
 const KEY = 'orbit-shop-v1';
 const Ctx = createContext(null);
@@ -41,6 +42,13 @@ export function StoreProvider({ children }) {
       remove: (id) => setState((s) => ({ ...s, cart: removeItem(s.cart, id) })),
       setPromo: (promo) => setState((s) => ({ ...s, promo })),
       setDelivery: (delivery) => setState((s) => ({ ...s, delivery })),
+      // Puts a past order back in the cart, clamped to what is still in stock.
+      // Returns the report so the page can say what it could not add.
+      reorderOrder: (order) => {
+        const result = reorderLines(order, state.cart, state.stock);
+        setState((s) => ({ ...s, cart: result.cart }));
+        return result;
+      },
       // Returns the placed order, or null if stock changed under us.
       placeOrder: (customer, reference) => {
         const prods = PRODUCTS.map((p) => ({ ...p, stock: state.stock[p.id] ?? 0 }));

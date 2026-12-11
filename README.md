@@ -16,12 +16,14 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 - **Cart:** change quantity, remove, promo codes (`WELCOME10` for 10% off, `FREESHIP`), a hint when you are close to free shipping.
 - **Checkout:** delivery form with clear field errors, a choice of standard (2 to 4 working days) or express (next working day) delivery, then an order confirmation with a reference like `OS-A5YWYT`.
 - **Orders:** every placed order is kept, newest first, with its reference, date, item count, delivery method and total. Open one to see the delivery details again.
+- **Buy it again:** from an order, put the same items back in the cart. Anything sold out, short of stock, or already fully in the cart is named in a message instead of being dropped quietly.
 - **Stock is real inside the demo:** buying reduces stock, and a cart can never hold more than what is in stock.
 - **Phone friendly:** the cart and checkout stack on small screens.
 
 ## How it works
 
 - **Money is integer cents.** No floats, so `0.1 + 0.2` style rounding bugs cannot reach a total. Discount and VAT are rounded once, to whole cents.
+- **Buying an order again is a pure function** (`src/lib/reorder.js`): it merges into the existing cart, clamps each line to the stock that is actually left, and returns what it added and what it could not, with the reason. The page only prints the report.
 - **Order history is pure functions too** (`src/lib/orders.js`): newest-first sorting that does not mutate, reference lookup that ignores case and stray spaces, readable dates built from date parts rather than the device locale, and a totals summary. All tested.
 - **Cart logic is separate from the UI** (`src/lib/cart.js`) and tested: adding beyond stock, clamping quantities, shipping thresholds, promo codes, VAT, empty cart, purchase refused if stock ran short.
 - **The cart stores only `{ id, qty }`.** Prices and stock are looked up when totals are calculated, so a cart can never hold a stale price.
@@ -44,7 +46,7 @@ Link previews use `public/og.jpg` (1200x630) plus the Open Graph tags in `index.
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # 36 tests on the logic in src/lib
+npm test         # 43 tests on the logic in src/lib
 npm run build
 ```
 
@@ -55,6 +57,6 @@ src/
   pages/        Shop, Product, Cart, Checkout, Confirmation
   components/   Layout, ProductCard, ProductImage, Summary
   hooks/        useStore (cart, stock, orders + localStorage)
-  lib/          cart (incl. delivery methods), catalog, checkout, money, orders (+ tests)
+  lib/          cart (incl. delivery methods), reorder, catalog, checkout, money, orders (+ tests)
   data/         product catalogue
 ```
