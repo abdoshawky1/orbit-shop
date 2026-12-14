@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { PRODUCTS } from '../data/products.js';
 import { DEFAULT_DELIVERY, addItem, applyPurchase, itemCount, reconcile, removeItem, setQty, totals } from '../lib/cart.js';
 import { reorder as reorderLines } from '../lib/reorder.js';
+import { detailsToSave } from '../lib/customer.js';
 
 const KEY = 'orbit-shop-v1';
 const Ctx = createContext(null);
@@ -14,13 +15,20 @@ function load() {
   } catch {
     // corrupted storage: start fresh
   }
-  return { cart: [], stock: initialStock(), orders: [], promo: '', delivery: DEFAULT_DELIVERY };
+  return { cart: [], stock: initialStock(), orders: [], promo: '', delivery: DEFAULT_DELIVERY, saved: null, remember: true };
 }
 
 export function StoreProvider({ children }) {
   const [state, setState] = useState(() => {
     const s = load();
-    return { ...s, promo: s.promo ?? '', delivery: s.delivery ?? DEFAULT_DELIVERY, cart: reconcile(s.cart, s.stock) };
+    return {
+      ...s,
+      promo: s.promo ?? '',
+      delivery: s.delivery ?? DEFAULT_DELIVERY,
+      remember: s.remember !== false,
+      saved: s.saved ?? null,
+      cart: reconcile(s.cart, s.stock),
+    };
   });
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -34,6 +42,8 @@ export function StoreProvider({ children }) {
       cart: state.cart,
       promo: state.promo,
       delivery: state.delivery,
+      saved: state.saved,
+      remember: state.remember,
       orders: state.orders,
       count: itemCount(state.cart),
       summary: totals(state.cart, products, state.promo, state.delivery),
@@ -42,6 +52,8 @@ export function StoreProvider({ children }) {
       remove: (id) => setState((s) => ({ ...s, cart: removeItem(s.cart, id) })),
       setPromo: (promo) => setState((s) => ({ ...s, promo })),
       setDelivery: (delivery) => setState((s) => ({ ...s, delivery })),
+      setRemember: (remember) => setState((s) => ({ ...s, remember })),
+      forgetCustomer: () => setState((s) => ({ ...s, saved: null })),
       // Puts a past order back in the cart, clamped to what is still in stock.
       // Returns the report so the page can say what it could not add.
       reorderOrder: (order) => {
@@ -61,10 +73,20 @@ export function StoreProvider({ children }) {
           delivery: { id: summary.delivery.id, label: summary.delivery.label, eta: summary.delivery.eta, fee: summary.delivery.fee },
           subtotal: summary.subtotal, discount: summary.discount, shipping: summary.shipping, tax: summary.tax, total: summary.total,
         };
-        setState((s) => ({ ...s, cart: [], promo: '', delivery: DEFAULT_DELIVERY, stock: nextStock, orders: [order, ...s.orders] }));
+        setState((s) => ({
+          ...s,
+          cart: [],
+          promo: '',
+          delivery: DEFAULT_DELIVERY,
+          // The box is the promise: unticked means nothing is kept, and an
+          // earlier record is cleared rather than quietly left behind.
+          saved: detailsToSave(customer, state.remember),
+          stock: nextStock,
+          orders: [order, ...s.orders],
+        }));
         return order;
       },
-      resetDemo: () => setState({ cart: [], stock: initialStock(), orders: [], promo: '', delivery: DEFAULT_DELIVERY }),
+      resetDemo: () => setState({ cart: [], stock: initialStock(), orders: [], promo: '', delivery: DEFAULT_DELIVERY, saved: null, remember: true }),
     };
   }, [state]);
 

@@ -4,6 +4,7 @@ import { useStore } from '../hooks/useStore.jsx';
 import Summary from '../components/Summary.jsx';
 import { normalizePhone, orderReference, validateCheckout } from '../lib/checkout.js';
 import { DELIVERY } from '../lib/cart.js';
+import { prefill } from '../lib/customer.js';
 import { formatCents } from '../lib/money.js';
 
 const FIELDS = [
@@ -15,9 +16,10 @@ const FIELDS = [
 ];
 
 export default function Checkout() {
-  const { summary, placeOrder, delivery, setDelivery } = useStore();
+  const { summary, placeOrder, delivery, setDelivery, saved, remember, setRemember, forgetCustomer } = useStore();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', city: '' });
+  // Prefilled from the last order on this device, if the customer asked us to keep it.
+  const [form, setForm] = useState(() => prefill(saved));
   const [errors, setErrors] = useState({});
   const [stockError, setStockError] = useState(false);
   // Placing an order empties the cart. Without this flag the empty-cart redirect
@@ -53,6 +55,17 @@ export default function Checkout() {
               {errors[key] && <span className="error" role="alert">{errors[key]}</span>}
             </label>
           ))}
+          <label className="check remember">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            Remember my details on this device
+          </label>
+          {saved && (
+            <p className="muted small">
+              Prefilled from your last order.{' '}
+              <button type="button" className="link-btn" onClick={() => { forgetCustomer(); setForm(prefill(null)); }}>Forget my details</button>
+            </p>
+          )}
+
           <h2>Delivery method</h2>
           <div className="options" role="radiogroup" aria-label="Delivery method">
             {Object.values(DELIVERY).map((d) => {
